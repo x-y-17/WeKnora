@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
+import {
+  GLOBAL_SETTINGS_LAYER,
+  MANUAL_EDITOR_LAYER,
+  MODEL_EDITOR_LAYER,
+  UPLOAD_CONFIRM_LAYER,
+  UPLOAD_FOLDER_PICKER_LAYER,
+} from '../../../utils/overlayLayers'
 
 const dialog = readFileSync(new URL('./UploadConfirmDialog.vue', import.meta.url), 'utf8')
 const editor = readFileSync(new URL('../KnowledgeBaseEditorModal.vue', import.meta.url), 'utf8')
@@ -66,6 +73,29 @@ test('routes global knowledge file drops through the upload confirmation flow', 
   assert.match(platform, /weknora:knowledge-file-drop/)
   assert.match(knowledgeBase, /handleKnowledgeFileDrop/)
   assert.match(knowledgeBase, /handleUploadSourceFiles\(files\)/)
+})
+
+test('stacks upload confirmation and its folder picker below model settings', () => {
+  const settings = readFileSync(new URL('../../settings/Settings.vue', import.meta.url), 'utf8')
+  const manualEditor = readFileSync(new URL('../../../components/manual-knowledge-editor.vue', import.meta.url), 'utf8')
+  const modelEditor = readFileSync(new URL('../../../components/ModelEditorDialog.vue', import.meta.url), 'utf8')
+
+  assert.match(manualEditor, /:z-index="MANUAL_EDITOR_LAYER"/)
+  assert.match(dialog, /class="upload-confirm-overlay" :style="\{ zIndex: UPLOAD_CONFIRM_LAYER \}"/)
+  assert.match(dialog, /:z-index="UPLOAD_FOLDER_PICKER_LAYER"/)
+  assert.match(settings, /:z-index="GLOBAL_SETTINGS_LAYER"/)
+  assert.match(modelEditor, /:z-index="MODEL_EDITOR_LAYER"/)
+  assert.ok(MANUAL_EDITOR_LAYER + 1 < UPLOAD_CONFIRM_LAYER)
+  assert.ok(UPLOAD_CONFIRM_LAYER < UPLOAD_FOLDER_PICKER_LAYER)
+  assert.ok(UPLOAD_FOLDER_PICKER_LAYER < GLOBAL_SETTINGS_LAYER)
+  assert.ok(GLOBAL_SETTINGS_LAYER < MODEL_EDITOR_LAYER)
+  assert.ok(MODEL_EDITOR_LAYER < 2500, 'TDesign dialogs must remain above the model drawer')
+})
+
+test('opens model settings and uses the updated model list on return', () => {
+  assert.match(dialog, /uiStore\.openSettings\('models', 'vllm'\)/)
+  assert.match(dialog, /uiStore\.openSettings\('models', 'asr'\)/)
+  assert.match(dialog, /const allModels = computed\(\(\) => chatResources\.allModels\)/)
 })
 
 test('uses section navigation with inline chunking controls and advanced options grouped', () => {

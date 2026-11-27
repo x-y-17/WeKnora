@@ -6,6 +6,7 @@ import { DialogPlugin, MessagePlugin } from 'tdesign-vue-next'
 import { registerUnsavedChanges } from '@/utils/unsavedChanges'
 import { useUIStore } from '@/stores/ui'
 import { resolvePreferredKnowledgeBaseId } from '@/utils/manualKnowledgeDraft'
+import { MANUAL_EDITOR_LAYER } from '@/utils/overlayLayers'
 import {
   getKnowledgeDetails,
   getKnowledgeBaseById,
@@ -956,6 +957,8 @@ onBeforeUnmount(() => {
   <SettingDrawer
     class="manual-editor-drawer"
     :visible="visible"
+    :z-index="MANUAL_EDITOR_LAYER"
+    :close-on-esc-keydown="!uploadConfirmStore.visible"
     :title="dialogTitle"
     icon="edit-1"
     width="960px"

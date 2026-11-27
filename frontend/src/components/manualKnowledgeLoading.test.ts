@@ -6,6 +6,7 @@ import { marked } from 'marked'
 import { fixture, flush } from '../test-utils/vueFixture.ts'
 import * as manualDraft from '../utils/manualKnowledgeDraft.ts'
 import * as markdownEditing from '../utils/markdownEditing.ts'
+import * as overlayLayers from '../utils/overlayLayers.ts'
 import * as sidebarWidth from '../utils/sidebarWidth.ts'
 
 function deferred<T = any>() {
@@ -36,6 +37,7 @@ function setup(t: TestContext, api: Record<string, unknown> = {}, ensure = async
     '@/utils/unsavedChanges': { registerUnsavedChanges: () => () => {} },
     '@/stores/ui': { useUIStore: () => ui },
     '@/utils/manualKnowledgeDraft': manualDraft,
+    '@/utils/overlayLayers': overlayLayers,
     '@/api/knowledge-base': {
       getKnowledgeDetails: async (id: string) => detail(id),
       updateManualKnowledge: async (id: string, payload: unknown) => { writes.push({ id, payload }); return { success: true } },

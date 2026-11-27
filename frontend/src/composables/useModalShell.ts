@@ -28,6 +28,8 @@ export interface ModalShellOptions {
   loading?: () => boolean
   /** 返回 true 时跳过 Esc（例如组件内部自绘的弹层正打开） */
   ignoreEscape?: () => boolean
+  /** 有明确层级时，底层 TDesign 弹层无需拦截当前弹窗的 Esc。 */
+  zIndex?: number
 }
 
 function serialize(value: unknown): string {
@@ -39,14 +41,12 @@ function serialize(value: unknown): string {
 }
 
 /** 页面上是否有 TDesign 的弹窗 / 抽屉 / 弹层处于打开状态 */
-function hasOpenTDesignOverlay(): boolean {
+function hasOpenTDesignOverlay(zIndex?: number): boolean {
   if (typeof document === 'undefined') return false
-  const dialogCtx = document.querySelector<HTMLElement>('.t-dialog__ctx')
-  if (dialogCtx && dialogCtx.style.display !== 'none') return true
-  if (document.querySelector('.t-drawer--open')) return true
-  const popups = document.querySelectorAll<HTMLElement>('.t-popup')
-  for (const popup of popups) {
-    if (popup.style.display !== 'none') return true
+  const overlays = document.querySelectorAll<HTMLElement>('.t-dialog__ctx:not(.t-is-hidden), .t-drawer--open, .t-popup')
+  for (const overlay of overlays) {
+    if (overlay.style.display === 'none') continue
+    if (zIndex == null || Number(window.getComputedStyle(overlay).zIndex) >= zIndex) return true
   }
   return false
 }
@@ -99,7 +99,7 @@ export function useModalShell(options: ModalShellOptions) {
   const onKeydown = (event: KeyboardEvent) => {
     if (event.key !== 'Escape' || !options.visible()) return
     if (options.ignoreEscape?.()) return
-    if (hasOpenTDesignOverlay()) return
+    if (hasOpenTDesignOverlay(options.zIndex)) return
     requestClose()
   }
 

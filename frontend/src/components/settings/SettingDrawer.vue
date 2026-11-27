@@ -2,7 +2,7 @@
   <teleport to="body">
     <div v-if="drawerVisible && resizable && !maximized" class="setting-drawer-resize-handle"
       :class="{ 'setting-drawer-resize-handle--active': drawerResizing }"
-      :style="{ right: `${drawerWidthPx}px`, '--setting-drawer-travel': `${drawerWidthPx}px` }"
+      :style="{ right: `${drawerWidthPx}px`, zIndex: zIndex + 1, '--setting-drawer-travel': `${drawerWidthPx}px` }"
       role="separator" aria-orientation="vertical" @mousedown.prevent="onResizeStart">
       <div class="setting-drawer-resize-line" />
     </div>
@@ -584,7 +584,6 @@ const handleCancel = () => {
   // Its inline right is the drawer width; a docked assistant panel adds to it.
   margin-right: var(--assistant-dock-width, 0px);
   cursor: col-resize;
-  z-index: 2501;
   display: flex;
   align-items: center;
   justify-content: center;

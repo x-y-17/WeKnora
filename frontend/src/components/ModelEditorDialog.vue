@@ -1,6 +1,6 @@
 <template>
   <SettingDrawer :visible="dialogVisible" :title="isEdit ? $t('model.editor.editTitle') : $t('model.editor.addTitle')"
-    :z-index="2300"
+    :z-index="MODEL_EDITOR_LAYER"
     :description="getModalDescription()" :icon="modelTypeIcon" :confirm-loading="saving" :cancel-disabled="saving"
     :confirm-text="$t('model.editor.saveAndClose')"
     :close-on-overlay-click="!saving" :close-on-esc-keydown="!saving"
@@ -649,6 +649,7 @@ import {
 import { levelLabelKey, supportedLevels } from '@/utils/reasoningEffort'
 import { DEFAULT_MODEL_CONTEXT_WINDOW, formatTokenCount } from '@/utils/contextWindow'
 import { copyWithToast } from '@/utils/clipboard'
+import { MODEL_EDITOR_LAYER } from '@/utils/overlayLayers'
 import SettingDrawer from '@/components/settings/SettingDrawer.vue'
 import AssistantActionButton from '@/components/assistant/AssistantActionButton.vue'
 import CredentialResource, {

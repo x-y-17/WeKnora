@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body">
     <Transition name="modal">
-      <div v-if="dialogVisible" class="upload-confirm-overlay">
+      <div v-if="visible" class="upload-confirm-overlay" :style="{ zIndex: UPLOAD_CONFIRM_LAYER }">
         <div class="upload-confirm-modal" role="dialog" :aria-label="dialogTitle">
           <button class="close-btn" type="button" :aria-label="t('general.close')" @click="handleCancel">
             <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -33,7 +33,7 @@
                     trigger="click"
                     placement="bottom-left"
                     attach="body"
-                    :z-index="3100"
+                    :z-index="UPLOAD_FOLDER_PICKER_LAYER"
                     overlay-class-name="upload-destination-popup"
                     destroy-on-close
                   >
@@ -675,6 +675,7 @@ import { useChatResourcesStore } from '@/stores/chatResources'
 import { useEditorResourcesStore } from '@/stores/editorResources'
 import { useUIStore } from '@/stores/ui'
 import { formatFileSize, getFileIcon } from '@/utils/files'
+import { UPLOAD_CONFIRM_LAYER, UPLOAD_FOLDER_PICKER_LAYER } from '@/utils/overlayLayers'
 import { getUploadFileKey } from '../utils/uploadSources'
 import { listKnowledgeTags, mergeImageActions, fetchImageAttrSchema, FALLBACK_IMAGE_ATTR_SCHEMA, type ImageActionsConfig, type ImageAttrSchema } from '@/api/knowledge-base'
 import { imageAttrDisplay, imageAttrConditionDisplay } from '@/utils/imageAttrDisplay'
@@ -814,7 +815,7 @@ const chatResources = useChatResourcesStore()
 const editorResources = useEditorResourcesStore()
 const uiStore = useUIStore()
 
-const allModels = ref<any[]>([])
+const allModels = computed(() => chatResources.allModels)
 const embeddingTakesImages = computed(() => {
   const model = allModels.value.find(m => m.id === props.kbInfo?.embedding_model_id)
   // A shared model may be absent from the model list; the backend resolves it.
@@ -844,11 +845,6 @@ const pickerFolderOptions = computed(() => {
     if (!byPath.has(path)) byPath.set(path, folderOptionFromPath(path))
   })
   return sortFolderOptions([...byPath.values()])
-})
-
-const dialogVisible = computed({
-  get: () => props.visible,
-  set: (value: boolean) => emit('update:visible', value),
 })
 
 // Deep paths are shown as root / segment / segment in the picker row.
@@ -1475,15 +1471,6 @@ function applyOverridesToState(o?: KnowledgeProcessOverrides | null) {
   }
 }
 
-async function loadModels() {
-  try {
-    await chatResources.ensureModels()
-    allModels.value = chatResources.allModels || []
-  } catch {
-    allModels.value = []
-  }
-}
-
 async function loadSystemInfo() {
   try {
     await editorResources.ensureSystemInfo()
@@ -1529,7 +1516,7 @@ watch(
     }
     activeSection.value = getDefaultSection()
     chunkingMoreOpen.value = false
-    loadModels()
+    void chatResources.ensureModels().catch(() => {})
     loadSystemInfo()
     loadTags()
   },
@@ -1809,7 +1796,6 @@ const handleConfirm = () => {
 .upload-confirm-overlay {
   position: fixed;
   inset: 0;
-  z-index: 3000;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2583,11 +2569,7 @@ const handleConfirm = () => {
 </style>
 
 <style lang="less">
-// Must sit above the upload modal (z-index 3000). Do not reuse card-more-popup here —
-// its global z-index: 99 !important would hide the menu behind the modal overlay.
 .upload-destination-popup {
-  z-index: 3100 !important;
-
   .t-popup__content {
     padding: 4px !important;
     margin-top: 6px !important;

@@ -6,8 +6,9 @@ import { runInNewContext } from 'node:vm'
 import test from 'node:test'
 import { compileScript, parse } from '@vue/compiler-sfc'
 import ts from 'typescript'
-import { createRenderer, h } from 'vue'
+import { createRenderer, h, reactive } from 'vue'
 import * as imageProcessingConfig from '../../../utils/imageProcessingConfig'
+import * as overlayLayers from '../../../utils/overlayLayers'
 
 const require = createRequire(import.meta.url)
 const filename = fileURLToPath(new URL('./UploadConfirmDialog.vue', import.meta.url))
@@ -21,16 +22,18 @@ const compiled = ts.transpileModule(script, {
 
 function fixture(kbInfo: any) {
   const exports: any = {}
+  const chatResources = reactive({ allModels: [] as Array<{ id: string; capabilities: { input: string[] } }> })
   runInNewContext(compiled, {
     exports, console,
     require(name: string) {
       if (name === 'vue') return require('vue')
       if (name === 'vue-i18n') return { useI18n: () => ({ t: (key: string) => key, te: () => false }) }
-      if (name === '@/stores/chatResources') return { useChatResourcesStore: () => ({}) }
+      if (name === '@/stores/chatResources') return { useChatResourcesStore: () => chatResources }
       if (name === '@/stores/editorResources') return { useEditorResourcesStore: () => ({}) }
       if (name === '@/stores/ui') return { useUIStore: () => ({}) }
       if (name === '@/api/knowledge-base') return { mergeImageActions: () => ({ ocr: { on: [] } }) }
       if (name === '@/utils/imageProcessingConfig') return imageProcessingConfig
+      if (name === '@/utils/overlayLayers') return overlayLayers
       return { default: {} }
     },
   })
@@ -44,7 +47,7 @@ function fixture(kbInfo: any) {
   const app = renderer.createApp({ setup: () => () => h(exports.default, { visible: false, kbInfo, ref: (value: any) => { vm = value } }) })
   app.mount({})
   vm.initFromKbInfo(kbInfo)
-  return { vm, dispose: () => app.unmount() }
+  return { vm, chatResources, dispose: () => app.unmount() }
 }
 
 for (const enabled of [false, true]) {
@@ -84,9 +87,9 @@ test('image capability warning uses the KB embedding model and tolerates shared 
   const f = fixture({ embedding_model_id: 'embedding' })
   try {
     assert.equal(f.vm.embeddingTakesImages, true)
-    f.vm.allModels = [{ id: 'embedding', capabilities: { input: ['text'] } }]
+    f.chatResources.allModels = [{ id: 'embedding', capabilities: { input: ['text'] } }]
     assert.equal(f.vm.embeddingTakesImages, false)
-    f.vm.allModels = [{ id: 'embedding', capabilities: { input: ['text', 'image'] } }]
+    f.chatResources.allModels = [{ id: 'embedding', capabilities: { input: ['text', 'image'] } }]
     assert.equal(f.vm.embeddingTakesImages, true)
   } finally { f.dispose() }
 })

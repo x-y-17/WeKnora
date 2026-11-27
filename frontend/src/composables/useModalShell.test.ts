@@ -6,6 +6,7 @@ import test from 'node:test'
 import { compileScript, parse } from '@vue/compiler-sfc'
 import ts from 'typescript'
 import * as vue from 'vue'
+import { GLOBAL_SETTINGS_LAYER, MANUAL_EDITOR_LAYER, MODEL_EDITOR_LAYER } from '../utils/overlayLayers'
 
 const require = createRequire(import.meta.url)
 const renderer = vue.createRenderer<any, any>({
@@ -14,10 +15,14 @@ const renderer = vue.createRenderer<any, any>({
   parentNode: () => null, nextSibling: () => null,
 })
 
-function fixture() {
+function fixture(overlays?: Array<{ style: { display?: string; zIndex: string } }>) {
   const dialogs: any[] = []
   const warnings: string[] = []
-  const window = Object.assign(new EventTarget(), { setInterval, clearInterval })
+  const window = Object.assign(new EventTarget(), {
+    setInterval,
+    clearInterval,
+    getComputedStyle: (element: { style: { zIndex: string } }) => element.style,
+  })
   const errors: unknown[][] = []
   const ui = vue.reactive({ showSettingsModal: false })
   const resources = {
@@ -68,6 +73,7 @@ function fixture() {
       exports, setTimeout, clearTimeout, CustomEvent,
       console: { ...console, error: (...args: unknown[]) => errors.push(args) },
       window,
+      ...(overlays && { document: { querySelectorAll: () => overlays } }),
       require(name: string) {
         if (modules[name]) return modules[name]
         if (name.endsWith('.vue')) return { default: {} }
@@ -92,8 +98,34 @@ function fixture() {
     app.mount({})
     return { vm: instance.value, unmount: () => { app.unmount(); assert.deepEqual(errors, []) } }
   }
-  return { mount, dialogs, resources, chat, ui, warnings, emit: modules['@/utils/assistantDataChange'].emitAssistantDataChange }
+  return {
+    mount, dialogs, resources, chat, ui, warnings, window,
+    useModalShell: modules['@/composables/useModalShell'].useModalShell,
+    emit: modules['@/utils/assistantDataChange'].emitAssistantDataChange,
+  }
 }
+
+test('Escape closes a settings modal above an open drawer and yields to overlays above it', t => {
+  const drawer = { style: { zIndex: String(MANUAL_EDITOR_LAYER) } }
+  const higherOverlay = { style: { zIndex: String(MODEL_EDITOR_LAYER), display: 'none' } }
+  const f = fixture([drawer, higherOverlay])
+  const close = t.mock.fn()
+  const app = renderer.createApp({
+    setup() {
+      f.useModalShell({ visible: () => true, close, zIndex: GLOBAL_SETTINGS_LAYER })
+      return () => null
+    },
+  })
+  app.mount({})
+  t.after(() => app.unmount())
+
+  f.window.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }))
+  assert.equal(close.mock.callCount(), 1)
+
+  higherOverlay.style.display = ''
+  f.window.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }))
+  assert.equal(close.mock.callCount(), 1)
+})
 
 async function settle() {
   // Drain asynchronous resource loading plus the Vue watchers it triggers.

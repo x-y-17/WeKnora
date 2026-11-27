@@ -104,6 +104,7 @@ async function fixture(options: {
       if (name === '@/stores/modelProvidersState') return require('../stores/modelProvidersState.ts')
       if (name === '@/utils/reasoningEffort') return require('../utils/reasoningEffort.ts')
       if (name === '@/utils/contextWindow') return require('../utils/contextWindow.ts')
+      if (name === '@/utils/overlayLayers') return require('../utils/overlayLayers.ts')
       if (name === '@/components/modelEditorSourceState') return require('./modelEditorSourceState.ts')
       return { default: {} }
     },

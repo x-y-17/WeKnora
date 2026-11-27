@@ -1,6 +1,6 @@
 <template>
   <SettingsModalShell :visible="visible" :title="$t('general.settings')" overlay-class="all-settings-overlay"
-    @close="modalShell.requestClose">
+    :z-index="GLOBAL_SETTINGS_LAYER" @close="modalShell.requestClose">
     <template #nav>
       <template v-for="group in navGroups" :key="group.key">
         <div class="nav-group-title">{{ group.label }}</div>
@@ -217,6 +217,7 @@ import { useDeploymentCapabilitiesStore } from '@/stores/deploymentCapabilities'
 import { useI18n } from 'vue-i18n'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { useModalShell } from '@/composables/useModalShell'
+import { GLOBAL_SETTINGS_LAYER } from '@/utils/overlayLayers'
 import { useAssistantPageContext } from '@/composables/useAssistantPageContext'
 import SettingsModalShell from '@/components/SettingsModalShell.vue'
 import ResourceIcon from '@/components/icons/ResourceIcon.vue'
@@ -616,6 +617,7 @@ watch(navItems, (items) => {
 const modalShell = useModalShell({
   visible: () => visible.value,
   close: handleClose,
+  zIndex: GLOBAL_SETTINGS_LAYER,
 })
 
 // 处理快捷导航事件
